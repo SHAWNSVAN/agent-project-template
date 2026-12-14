@@ -1,6 +1,6 @@
 ---
 name: verifier
-description: 独立验证一个任务的结果。执行者交回 ready 之后，由协调者使用。
+description: 独立验证一个任务的结果。执行者交回 ready 之后，由编排者使用。
 tools: Read, Grep, Glob, Bash
 isolation: worktree
 ---

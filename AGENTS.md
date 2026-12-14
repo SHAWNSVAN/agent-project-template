@@ -9,8 +9,10 @@
 
 - `src/`：项目代码。
 - `docs/HANDOFF.md`：当前状态，接手的入口。
+- `docs/units/<名字>.md`：一个 Unit 一份，从 `docs/units/_template.md` 复制。
 - `docs/tasks/<名字>.md`：一个任务一份，从 `docs/tasks/_template.md` 复制。
-- `docs/roles/`：协调者、执行者、验证者各自的规则。
+- `docs/roles/`：协调者、编排者、执行者、验证者各自的规则。
+- `docs/_Orca.md`：在 Orca 上跑这套分工时的启动命令与模型分工。
 - `experiments/<名字>/`：实验登记，从 `experiments/_template/` 复制。`results.md` 首屏维护当前结论，运行记录写 `runs.md`；不放大文件。
 - `notes/`：读代码、读资料时的发现。
 - `.tmp/<任务名>/`：临时脚本、调试输出、中间文件；不纳入版本控制；清理前确认不再使用，不得仅因位于临时目录就删除。

@@ -2,15 +2,17 @@
 
 用 coding agent（Claude Code、Codex 等）做长期项目时的一套项目骨架：文档怎么分、规则怎么写、长任务怎么在多个 agent 之间分工。没有可运行的代码，只有文档和约定。
 
-核心只有一条：**协调者的 context 只放目标、决定和结论；执行、解决合并冲突、验证，都交给其他独立的 agent。**
+核心只有一条：**每层的 context 只放这层要做的决定：协调者只放目标和 Unit 粒度的结论，编排者只放一个 Unit 怎么拆、怎么推进。执行、解决合并冲突、验证，都交给更低一层、独立的 agent。**
 
 ## 目录
 
 ```
 AGENTS.md                 项目知识和共用规则，每个会话都会读
 docs/HANDOFF.md           当前状态，接手的入口
-docs/roles/               协调者、执行者、验证者各自的规则
+docs/roles/               协调者、编排者、执行者、验证者各自的规则
+docs/units/_template.md   Unit 文件：目标、范围、验收标准、任务、回报
 docs/tasks/_template.md   任务文件：目标、范围、验收标准、交回、验证
+docs/_Orca.md             Orca 上的启动命令与模型分工
 experiments/_template/    实验登记：results.md 首屏是结论，runs.md 记每次运行
 notes/                    读代码、读资料时的发现
 .tmp/                     临时文件，不入库
@@ -29,14 +31,14 @@ notes/                    读代码、读资料时的发现
 
    之后：
 
-   - 和它对齐目标，让它把工作拆成任务，每个任务写一份 `docs/tasks/<名字>.md`。
-   - 它把任务交给 `executor`。执行者在自己的 worktree 里做，做完只交回结果和证据。
-   - 它把交回的任务交给 `verifier`。验证者只看任务文件和改动，给出结论。
-   - 你根据验证者的结论决定合并还是退回。
+   - 和它对齐目标，让它把工作拆成 Unit，每个 Unit 写一份 `docs/units/<名字>.md`。
+   - 它把 Unit 交给 `orchestrator`。编排者把 Unit 拆成任务，每个任务写一份 `docs/tasks/<名字>.md`，再派给执行者。
+   - 执行者在自己的 worktree 里做，做完只交回结果和证据；编排者再把任务交给 `verifier`。验证者只看任务文件和改动，给出结论。
+   - 编排者交回 Unit 完成后，你根据验证者的结论决定合并还是退回。
 
 ## 角色规则放在哪
 
-角色规则只写在 `docs/roles/` 一处。`AGENTS.md` 每个会话和 subagent 都会读到，所以里面不放某个角色专属的规则。`.claude/agents/` 和 `.codex/agents/` 里的文件只负责让工具按名字启动执行者和验证者，并设置各自的工具和 worktree。
+角色规则只写在 `docs/roles/` 一处。`AGENTS.md` 每个会话和 subagent 都会读到，所以里面不放某个角色专属的规则。`.claude/agents/` 和 `.codex/agents/` 里的文件只负责让工具按名字启动编排者、执行者和验证者，并设置各自的工具和 worktree。
 
 ## 来源
 

@@ -1,6 +1,6 @@
 ---
 name: executor
-description: 执行 docs/tasks/ 下的一个任务文件。协调者分派任务时使用。
+description: 执行 docs/tasks/ 下的一个任务文件。编排者分派任务时使用。
 isolation: worktree
 ---
 
