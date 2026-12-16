@@ -1,7 +1,8 @@
 """orca 工作流 schema 常量（唯一来源）。
 
-SEATS / MODEL_FAMILY 是本机配置示例（作者当前席位），换机器或套餐时
-改这里，并同步 orca_dispatch.py 的 SEAT_COMMANDS 与 EXECUTOR_FAMILY。
+SEATS / MODEL_FAMILY 是占位示例：席位按优先级排，最后两席与执行者
+同家族（降级席位）。落地时按本机 harness、模型与套餐改这里，并同步
+orca_dispatch.py 的 SEAT_COMMANDS 与 EXECUTOR_FAMILY。
 """
 
 UNIT_STATUS = ("未开始", "进行中", "待合并", "已合并", "已放弃")
@@ -10,19 +11,19 @@ COMPLEXITY = ("是", "否")
 VERDICT = ("通过", "不通过")
 
 SEATS = (
-    "CodeBuddy (hy4flash-free)",
-    "mcode (M3.1-flash)",
-    "Pi (group/Verifier)",
-    "CodeBuddy (deepseek-v4.1-flash)",
-    "Pi (group/Executor)",
+    "Verifier-A (model-a)",
+    "Verifier-B (model-b)",
+    "Verifier-C (model-c)",
+    "Verifier-D (executor-model)",
+    "Executor (executor-model)",
 )
 
 MODEL_FAMILY = {
-    "CodeBuddy (hy4flash-free)": "hunyuan",
-    "mcode (M3.1-flash)": "minimax",
-    "Pi (group/Verifier)": "glm",
-    "CodeBuddy (deepseek-v4.1-flash)": "ds",
-    "Pi (group/Executor)": "ds",
+    "Verifier-A (model-a)": "family-a",
+    "Verifier-B (model-b)": "family-b",
+    "Verifier-C (model-c)": "family-c",
+    "Verifier-D (executor-model)": "executor-family",
+    "Executor (executor-model)": "executor-family",
 }
 
 GOVERNANCE = (

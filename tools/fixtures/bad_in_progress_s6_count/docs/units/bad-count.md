@@ -32,6 +32,6 @@
 
 验证轮次：1
 验证记录：
-- 验证者：CodeBuddy (hy4flash-free)
+- 验证者：Verifier-A (model-a)
 - 已验证提交：0123456789abcdef0123456789abcdef01234567
 - 结论：通过

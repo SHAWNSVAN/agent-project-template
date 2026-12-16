@@ -761,7 +761,7 @@ class TestStateAndLock(DispatchTestBase):
         self.add_task_doc(wt_u2, "t2", "u2")
         wt_t2 = self.add_task_worktree(wt_u2, "t2", "u2")
         run(["git", "-C", str(repo2), "worktree", "remove", "--force", str(wt_u2)], repo2)
-        proc = self.run_dispatch(["verify", "task", "t2", "--seat", "CodeBuddy (hy4flash-free)"], wt_t2, check=False)
+        proc = self.run_dispatch(["verify", "task", "t2", "--seat", "Verifier-A (model-a)"], wt_t2, check=False)
         self.assertNotEqual(proc.returncode, 0)
         self.assertIn("找不到分支 u2 的 worktree", proc.stderr)
 
@@ -833,7 +833,7 @@ class TestVerifyAndBackfill(DispatchTestBase):
         self.add_task_doc(self.wt_unit, "t0", "u1", status="待验证")
         wt_t0 = self.add_task_worktree(self.wt_unit, "t0", "u1", status="进行中")
         proc = self.run_dispatch(
-            ["verify", "task", "t0", "--seat", "CodeBuddy (hy4flash-free)"],
+            ["verify", "task", "t0", "--seat", "Verifier-A (model-a)"],
             self.wt_unit, check=False,
         )
         self.assertNotEqual(proc.returncode, 0)
@@ -847,7 +847,7 @@ class TestVerifyAndBackfill(DispatchTestBase):
 
         # 正常新开第 1 轮
         proc = self.run_dispatch(
-            ["verify", "task", "t1", "--seat", "CodeBuddy (hy4flash-free)"],
+            ["verify", "task", "t1", "--seat", "Verifier-A (model-a)"],
             self.wt_unit,
         )
         result = json.loads(proc.stdout)
@@ -872,7 +872,7 @@ class TestVerifyAndBackfill(DispatchTestBase):
         self.assertIn("docs/tasks/t1.md", command)
         self.assertIn(expected_base, command)
         self.assertIn(self.task_head, command)
-        self.assertIn("hy4flash-free", command)
+        self.assertIn("model-a", command)
         handle1 = result["handle"] if "handle" in result else result["attempts"][0]["terminal_handle"]
         state = self.read_state(self.state)
         entry = state["verify"]["task:t1"]
@@ -888,7 +888,7 @@ class TestVerifyAndBackfill(DispatchTestBase):
         (self.wt_task / "dirty.txt").write_text("x", encoding="utf-8")
         self.clear_logs()
         proc = self.run_dispatch(
-            ["verify", "task", "t1", "--seat", "CodeBuddy (hy4flash-free)"],
+            ["verify", "task", "t1", "--seat", "Verifier-A (model-a)"],
             self.wt_unit, check=False,
         )
         self.assertNotEqual(proc.returncode, 0)
@@ -900,7 +900,7 @@ class TestVerifyAndBackfill(DispatchTestBase):
 
         # 新开整轮 +1
         proc = self.run_dispatch(
-            ["verify", "task", "t1", "--seat", "Pi (group/Verifier)"],
+            ["verify", "task", "t1", "--seat", "Verifier-C (model-c)"],
             self.wt_unit,
         )
         result = json.loads(proc.stdout)
@@ -921,8 +921,8 @@ class TestVerifyAndBackfill(DispatchTestBase):
         proc = self.run_dispatch(
             [
                 "verify", "task", "t1",
-                "--seat", "CodeBuddy (hy4flash-free)",
-                "--replace", "Pi (group/Verifier)",
+                "--seat", "Verifier-A (model-a)",
+                "--replace", "Verifier-C (model-c)",
             ],
             self.wt_unit, check=False,
         )
@@ -937,9 +937,9 @@ class TestVerifyAndBackfill(DispatchTestBase):
         proc = self.run_dispatch(
             [
                 "verify", "task", "t1",
-                "--seat", "CodeBuddy (hy4flash-free)",
+                "--seat", "Verifier-A (model-a)",
                 "--same-round",
-                "--replace", "Pi (group/Verifier)",
+                "--replace", "Verifier-C (model-c)",
             ],
             self.wt_unit,
         )
@@ -947,14 +947,14 @@ class TestVerifyAndBackfill(DispatchTestBase):
         self.assertEqual(result["verify_round"], 2)
         self.assertFalse(result["round_incremented"])
         self.assertTrue(result["same_round"])
-        self.assertEqual(result["effective_seats"], ["CodeBuddy (hy4flash-free)"])
+        self.assertEqual(result["effective_seats"], ["Verifier-A (model-a)"])
         self.assertEqual(len(self.orca_calls()), 1)
         state = self.read_state(self.state)
         entry = state["verify"]["task:t1"]
         round2 = entry["rounds"]["2"]
         self.assertEqual(len(round2["attempts"]), 2)
-        old = [a for a in round2["attempts"] if a["席位"] == "Pi (group/Verifier)"][0]
-        new = [a for a in round2["attempts"] if a["席位"] == "CodeBuddy (hy4flash-free)"][0]
+        old = [a for a in round2["attempts"] if a["席位"] == "Verifier-C (model-c)"][0]
+        new = [a for a in round2["attempts"] if a["席位"] == "Verifier-A (model-a)"][0]
         self.assertEqual(old["状态"], "作废")
         self.assertEqual(old["是否生效"], "否")
         self.assertEqual(new["状态"], "运行中")
@@ -976,9 +976,9 @@ class TestVerifyAndBackfill(DispatchTestBase):
         proc = self.run_dispatch(
             [
                 "verify", "task", "t1",
-                "--seat", "Pi (group/Verifier)",
+                "--seat", "Verifier-C (model-c)",
                 "--same-round",
-                "--replace", "CodeBuddy (hy4flash-free)",
+                "--replace", "Verifier-A (model-a)",
             ],
             self.wt_unit, check=False,
         )
@@ -1003,9 +1003,9 @@ class TestVerifyAndBackfill(DispatchTestBase):
             "terminal", "read", "--terminal", new_handle, "--limit", "4000", "--json",
         ])
 
-        # 降级组合：Pi (group/Executor) 与执行者 DS 同家族
+        # 降级组合：Executor (executor-model) 与执行者同家族
         proc = self.run_dispatch(
-            ["verify", "task", "t1", "--seat", "Pi (group/Executor)"],
+            ["verify", "task", "t1", "--seat", "Executor (executor-model)"],
             self.wt_unit,
         )
         result = json.loads(proc.stdout)
@@ -1017,7 +1017,7 @@ class TestVerifyAndBackfill(DispatchTestBase):
         self.add_task_doc(self.wt_unit, "t2", "u1", complexity="是")
         wt_t2 = self.add_task_worktree(self.wt_unit, "t2", "u1", status="待验证", complexity="是")
         proc = self.run_dispatch(
-            ["verify", "task", "t2", "--seat", "CodeBuddy (hy4flash-free)"],
+            ["verify", "task", "t2", "--seat", "Verifier-A (model-a)"],
             self.wt_unit, check=False,
         )
         self.assertNotEqual(proc.returncode, 0)
@@ -1025,20 +1025,20 @@ class TestVerifyAndBackfill(DispatchTestBase):
         proc = self.run_dispatch(
             [
                 "verify", "task", "t2",
-                "--seat", "CodeBuddy (hy4flash-free)",
-                "--seat", "mcode (M3.1-flash)",
+                "--seat", "Verifier-A (model-a)",
+                "--seat", "Verifier-B (model-b)",
             ],
             self.wt_unit,
         )
         result = json.loads(proc.stdout)
         self.assertEqual(len(result["attempts"]), 2)
         self.assertEqual(len(self.orca_calls()), 2)
-        self.assertEqual(result["effective_seats"], ["CodeBuddy (hy4flash-free)", "mcode (M3.1-flash)"])
+        self.assertEqual(result["effective_seats"], ["Verifier-A (model-a)", "Verifier-B (model-b)"])
 
         # Unit 集成验证：要求 进行中，快照在 Unit 工作区，基线 merge-base unit main
         current_unit_head = run(["git", "rev-parse", "HEAD"], self.wt_unit).stdout.strip()
         proc = self.run_dispatch(
-            ["verify", "unit", "u1", "--seat", "CodeBuddy (hy4flash-free)"],
+            ["verify", "unit", "u1", "--seat", "Verifier-A (model-a)"],
             self.wt_unit,
         )
         result = json.loads(proc.stdout)
@@ -1063,8 +1063,8 @@ class TestVerifyAndBackfill(DispatchTestBase):
         proc = self.run_dispatch(
             [
                 "verify", "task", "t2",
-                "--seat", "CodeBuddy (hy4flash-free)",
-                "--seat", "mcode (M3.1-flash)",
+                "--seat", "Verifier-A (model-a)",
+                "--seat", "Verifier-B (model-b)",
             ],
             self.wt_unit, env=env, check=False,
         )
@@ -1082,7 +1082,7 @@ class TestVerifyAndBackfill(DispatchTestBase):
         self.assertEqual(entry["rounds"]["1"]["verify_snapshot"]["head"], t2_head)
         self.assertEqual(len(entry["attempts"]), 1)
         first = entry["attempts"][0]
-        self.assertEqual(first["席位"], "CodeBuddy (hy4flash-free)")
+        self.assertEqual(first["席位"], "Verifier-A (model-a)")
         self.assertEqual(first["terminal_handle"], "verify-handle-1")
         self.assertEqual(first["状态"], "运行中")
         self.assertEqual(first["是否生效"], "是")
@@ -1092,7 +1092,7 @@ class TestVerifyAndBackfill(DispatchTestBase):
         proc = self.run_dispatch(
             [
                 "verify", "task", "t2",
-                "--seat", "mcode (M3.1-flash)",
+                "--seat", "Verifier-B (model-b)",
                 "--same-round",
             ],
             self.wt_unit,
@@ -1103,7 +1103,7 @@ class TestVerifyAndBackfill(DispatchTestBase):
         self.assertTrue(result["same_round"])
         self.assertEqual(
             result["effective_seats"],
-            ["CodeBuddy (hy4flash-free)", "mcode (M3.1-flash)"],
+            ["Verifier-A (model-a)", "Verifier-B (model-b)"],
         )
         state = self.read_state(self.state)
         entry = state["verify"]["task:t2"]
@@ -1111,12 +1111,12 @@ class TestVerifyAndBackfill(DispatchTestBase):
         self.assertEqual(len(entry["attempts"]), 2)
         self.assertEqual(
             [a["席位"] for a in entry["attempts"]],
-            ["CodeBuddy (hy4flash-free)", "mcode (M3.1-flash)"],
+            ["Verifier-A (model-a)", "Verifier-B (model-b)"],
         )
 
     def test_backfill_task_rejects_manual_and_passes_check_docs(self):
         proc = self.run_dispatch(
-            ["verify", "task", "t1", "--seat", "CodeBuddy (hy4flash-free)"],
+            ["verify", "task", "t1", "--seat", "Verifier-A (model-a)"],
             self.wt_unit,
         )
         verify_result = json.loads(proc.stdout)
@@ -1134,7 +1134,7 @@ class TestVerifyAndBackfill(DispatchTestBase):
         ):
             args = [
                 "backfill", "task", "t1",
-                "--verdict", "CodeBuddy (hy4flash-free)=通过",
+                "--verdict", "Verifier-A (model-a)=通过",
                 "--decision", "合并（验证通过）",
                 *extra,
             ]
@@ -1152,7 +1152,7 @@ class TestVerifyAndBackfill(DispatchTestBase):
         proc = self.run_dispatch(
             [
                 "backfill", "task", "t1",
-                "--verdict", "CodeBuddy (hy4flash-free)=通过",
+                "--verdict", "Verifier-A (model-a)=通过",
                 "--decision", "合并",
             ],
             self.wt_unit, check=False,
@@ -1167,7 +1167,7 @@ class TestVerifyAndBackfill(DispatchTestBase):
         proc = self.run_dispatch(
             [
                 "backfill", "task", "t1",
-                "--verdict", "CodeBuddy (hy4flash-free)=通过",
+                "--verdict", "Verifier-A (model-a)=通过",
                 "--decision", "合并（验证通过）",
                 "--basis", "逐条满足",
                 "--issues", "无",
@@ -1180,7 +1180,7 @@ class TestVerifyAndBackfill(DispatchTestBase):
         self.assertFalse(result["created_commit"])
         text = doc_path.read_text(encoding="utf-8")
         self.assertIn("验证轮次：1", text)
-        self.assertIn("- 验证者：CodeBuddy (hy4flash-free)", text)
+        self.assertIn("- 验证者：Verifier-A (model-a)", text)
         self.assertIn(f"- 已验证提交：{snapshot}", text)
         self.assertIn("- 结论：通过", text)
         self.assertIn("逐条依据：逐条满足", text)
@@ -1204,7 +1204,7 @@ class TestVerifyAndBackfill(DispatchTestBase):
     def test_backfill_unit_and_decision_rejection(self):
         # Unit 回填
         proc = self.run_dispatch(
-            ["verify", "unit", "u1", "--seat", "CodeBuddy (hy4flash-free)"],
+            ["verify", "unit", "u1", "--seat", "Verifier-A (model-a)"],
             self.wt_unit,
         )
         snapshot = json.loads(proc.stdout)["snapshot_head"]
@@ -1213,7 +1213,7 @@ class TestVerifyAndBackfill(DispatchTestBase):
         proc = self.run_dispatch(
             [
                 "backfill", "unit", "u1",
-                "--verdict", "CodeBuddy (hy4flash-free)=通过",
+                "--verdict", "Verifier-A (model-a)=通过",
                 "--decision", "合并",
             ],
             self.wt_unit, check=False,
@@ -1224,7 +1224,7 @@ class TestVerifyAndBackfill(DispatchTestBase):
         proc = self.run_dispatch(
             [
                 "backfill", "unit", "u1",
-                "--verdict", "Pi (group/Verifier)=通过",
+                "--verdict", "Verifier-C (model-c)=通过",
             ],
             self.wt_unit, check=False,
         )
@@ -1238,7 +1238,7 @@ class TestVerifyAndBackfill(DispatchTestBase):
         proc = self.run_dispatch(
             [
                 "backfill", "unit", "u1",
-                "--verdict", "CodeBuddy (hy4flash-free)=通过",
+                "--verdict", "Verifier-A (model-a)=通过",
                 "--evidence", "验收证据齐全",
                 "--issues", "无",
             ],

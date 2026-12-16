@@ -19,8 +19,8 @@ import orca_merge
 TOOLS_DIR = Path(__file__).resolve().parent
 MERGE = TOOLS_DIR / "orca_merge.py"
 
-DEFAULT_SEAT = "CodeBuddy (hy4flash-free)"
-SECOND_SEAT = "Pi (group/Verifier)"
+DEFAULT_SEAT = "Verifier-A (model-a)"
+SECOND_SEAT = "Verifier-C (model-c)"
 
 
 def run(cmd, cwd, env=None, check=True):

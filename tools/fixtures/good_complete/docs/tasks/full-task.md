@@ -38,7 +38,7 @@
 
 验证轮次：1
 验证记录：
-- 验证者：mcode (M3.1-flash)
+- 验证者：Verifier-B (model-b)
 - 已验证提交：fedcba9876543210fedcba9876543210fedcba98
 - 结论：通过
 逐条依据：全部通过

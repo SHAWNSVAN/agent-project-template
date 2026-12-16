@@ -23,33 +23,40 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import schema
 import check_docs
 
-# 本机配置示例：执行者模型家族，与 schema.SEATS 的席位命令一起按本机改。
-EXECUTOR_FAMILY = "ds"
+# 本机配置：以下 agent / model / effort 与席位命令都是占位示例，
+# 落地时按本机 harness、模型与套餐改。席位串须与 schema.SEATS 一致，
+# 家族映射在 schema.MODEL_FAMILY；最后两席与执行者同家族，是降级席位。
+EXECUTOR_FAMILY = "executor-family"
+ORCHESTRATOR_AGENT = "pi"
+ORCHESTRATOR_MODEL = "executor-model"
+EXECUTOR_AGENT = "pi"
+EXECUTOR_MODEL = "executor-model"
+EFFORT = "high"
 VALID_EXECUTOR_FAMILIES = tuple(sorted(set(schema.MODEL_FAMILY.values())))
 SEAT_COMMANDS = {
-    "CodeBuddy (hy4flash-free)": (
-        "CodeBuddy",
-        "codebuddy --permission-mode auto --model hy4flash-free "
+    "Verifier-A (model-a)": (
+        "Verifier A",
+        "verifier-a --model model-a "
         "'按 docs/roles/verifier.md 复核 {doc}，基线 {base}，候选 {cand}。'",
     ),
-    "Pi (group/Verifier)": (
-        "Pi Verifier",
-        "pi --model magpie/group/Verifier "
+    "Verifier-B (model-b)": (
+        "Verifier B",
+        "verifier-b --model model-b "
         "'按 docs/roles/verifier.md 复核 {doc}，基线 {base}，候选 {cand}。'",
     ),
-    "mcode (M3.1-flash)": (
-        "mcode",
-        "mcode --model M3.1-flash "
+    "Verifier-C (model-c)": (
+        "Verifier C",
+        "verifier-c --model model-c "
         "'按 docs/roles/verifier.md 复核 {doc}，基线 {base}，候选 {cand}。'",
     ),
-    "CodeBuddy (deepseek-v4.1-flash)": (
-        "CodeBuddy",
-        "codebuddy --permission-mode auto --model deepseek-v4.1-flash "
+    "Verifier-D (executor-model)": (
+        "Verifier D",
+        "verifier-d --model executor-model "
         "'按 docs/roles/verifier.md 复核 {doc}，基线 {base}，候选 {cand}。'",
     ),
-    "Pi (group/Executor)": (
-        "Pi Verifier",
-        "pi --model magpie/group/Executor "
+    "Executor (executor-model)": (
+        "Executor",
+        "executor --model executor-model "
         "'按 docs/roles/verifier.md 复核 {doc}，基线 {base}，候选 {cand}。'",
     ),
 }
@@ -681,9 +688,9 @@ def dispatch_unit(args):
     prompt = f"按 docs/roles/orchestrator.md 和 {doc_rel} 工作"
     receipt = run_orca([
         "agent", "launch",
-        "--agent", "pi",
-        "--model", "magpie/group/Executor",
-        "--effort", "high",
+        "--agent", ORCHESTRATOR_AGENT,
+        "--model", ORCHESTRATOR_MODEL,
+        "--effort", EFFORT,
         "--worktree", f"name:{unit}",
         "--surface", "terminal",
         "--prompt", prompt,
@@ -768,9 +775,9 @@ def dispatch_task(args):
         prompt = f"按 docs/roles/executor.md 和 docs/tasks/{task}.md 工作"
         launch_receipt = run_orca([
             "agent", "launch",
-            "--agent", "pi",
-            "--model", "magpie/group/Executor",
-            "--effort", "high",
+            "--agent", EXECUTOR_AGENT,
+            "--model", EXECUTOR_MODEL,
+            "--effort", EFFORT,
             "--worktree", f"name:{worktree_name}",
             "--surface", "terminal",
             "--prompt", prompt,
@@ -820,9 +827,9 @@ def dispatch_rebase(args):
         prompt = f"按 docs/roles/executor.md 和 docs/tasks/{task}.md 工作"
         receipt = run_orca([
             "agent", "launch",
-            "--agent", "pi",
-            "--model", "magpie/group/Executor",
-            "--effort", "high",
+            "--agent", EXECUTOR_AGENT,
+            "--model", EXECUTOR_MODEL,
+            "--effort", EFFORT,
             "--worktree", f"name:{unit}",
             "--surface", "terminal",
             "--prompt", prompt,
