@@ -23,7 +23,7 @@
 
 ## 基于 Orca 的跨 harness 派工
 
-这套结构跑在 [Orca](https://github.com/stablyai/orca) 上，用它的 worktree 管理、agent launch 和 terminal 能力把不同 harness（Codex、Pi、CodeBuddy、mcode 等）的会话组织起来：协调者、编排者、执行者、验证者可以是不同工具、不同模型，靠工单文件和 git 分支对齐，不靠某个 harness 自己的 subagent 机制。只用 Orca 的基础设施能力，不用它的 orchestration skill（prompt 注入过强）——编排逻辑在 `docs/roles/` 和脚本里，换掉 Orca 时要重写的是派工命令层，不是结构本身。
+这套结构跑在 [Orca](https://github.com/stablyai/orca) 上，用它的 worktree 管理、agent launch 和 terminal 能力把不同 harness 的会话组织起来：协调者、编排者、执行者、验证者可以是不同工具、不同模型，靠工单文件和 git 分支对齐，不靠某个 harness 自己的 subagent 机制。只用 Orca 的基础设施能力，不用它的 orchestration skill（prompt 注入过强）——编排逻辑在 `docs/roles/` 和脚本里，换掉 Orca 时要重写的是派工命令层，不是结构本身。
 
 ## 目录
 
@@ -67,15 +67,15 @@ tools/                    派工/合并/检查脚本（with-tools 分支）
 
 编排者/执行者跑在 Pi 上，配一套自维护的 lean fork 插件。它们是这套结构的一部分，不是可选装饰：守卫类插件靠工单路径识别「被派活的会话」，和模板约定耦合（见下节）。
 
-| 插件 | 作用 |
-|---|---|
-| billion-context-pi-lean | 上下文压缩：1M 窗口调校的折叠策略，用户原话与已验证读取受保护，常驻 prompt 压到最低 |
-| pi-subagents-lean | 子代理白名单只留 executor/verifier 两种，并发上限写死，防子代理乱派 |
-| rpiv-ask-user-question-lean | 强提问触发：意图没对齐先问用户，多轮提问链式调用；附 ask-guard，用户明说「先问」时武装只读墙，被派活会话永不武装 |
-| rpiv-todo-lean | todo 计划面；附 plan-guard，被派活的 Unit 会话必须先列 todo 才许派工 |
-| pi-docs-slim（lean-tools） | 工具面瘦身：低频工具 defer 按需加载、宽输出截断、批量调用引导，降常驻与回灌成本 |
-| pi-codegraph-lean | 代码图索引查询（调用关系、影响面），少读文件；未类型化调用解析不到，调用方是下界，需 grep 复核 |
-| pi-loop-guard（探针） | 只报告不干预的打转检测：思考/输出字面重复、工具签名风暴，数据够了再决定是否上拦截 |
+| 插件 | 作用 | 上游 |
+|---|---|---|
+| billion-context-pi-lean | 上下文压缩：1M 窗口调校的折叠策略，用户原话与已验证读取受保护，常驻 prompt 压到最低 | [kunkun9527/billion-context-pi-lean](https://github.com/kunkun9527/billion-context-pi-lean) |
+| pi-subagents-lean | 子代理白名单只留 executor/verifier 两种，并发上限写死，防子代理乱派 | [kunkun9527/pi-subagents-lean](https://github.com/kunkun9527/pi-subagents-lean) |
+| rpiv-ask-user-question-lean | 强提问触发：意图没对齐先问用户，多轮提问链式调用；附 ask-guard，用户明说「先问」时武装只读墙，被派活会话永不武装 | [kunkun9527/rpiv-ask-user-question-lean](https://github.com/kunkun9527/rpiv-ask-user-question-lean) |
+| rpiv-todo-lean | todo 计划面；附 plan-guard，被派活的 Unit 会话必须先列 todo 才许派工 | [kunkun9527/rpiv-todo-lean](https://github.com/kunkun9527/rpiv-todo-lean) |
+| pi-docs-slim（lean-tools） | 工具面瘦身：低频工具 defer 按需加载、宽输出截断、批量调用引导，降常驻与回灌成本 | kunkun9527 lean 家族，作者 fork 维护 |
+| pi-codegraph-lean | 代码图索引查询（调用关系、影响面），少读文件；未类型化调用解析不到，调用方是下界，需 grep 复核 | [izhimu/pi-codegraph](https://github.com/izhimu/pi-codegraph)，索引引擎 [sunerpy/codegraph-rust](https://github.com/sunerpy/codegraph-rust) |
+| pi-loop-guard（探针） | 只报告不干预的打转检测：思考/输出字面重复、工具签名风暴，数据够了再决定是否上拦截 | 作者自写，检测思路吸收自 [esengine/DeepSeek-Reasonix](https://github.com/esengine/DeepSeek-Reasonix) |
 
 插件之间表面正交、不合并、不共享包；跨插件约定（工单路径、工具名分组、阈值顺序、外部命令形态）只有一个源头 `conventions/lean-conventions.json`，改约定走生成 + contract 校验，见文末「插件约定」。
 
@@ -91,37 +91,21 @@ tools/                    派工/合并/检查脚本（with-tools 分支）
 - **治理授权字段不是批准证明。** 它只结构化记录用户已给的批准，闸门查覆盖关系不查真伪。真伪靠用户本人在合并决策时把关，代码化验真需要签名体系，个人项目不值。
 - **验证者只读是约定不是沙箱。** 靠角色规则 + 候选快照校验（HEAD 变了结论作废）兜底，没有文件系统级隔离。
 
-## 来源
+## 上游与来源
 
-这些做法整理自下面几篇公开的文章，以及自己在项目里遇到的问题。文章的质量都很高，建议直接读原文。
+这套结构不是从零发明的，各部分的来源：
 
-- OpenAI
-  - [Harness engineering: leveraging Codex in an agent-first world](https://openai.com/index/harness-engineering/)（2026-02）
-  - [Symphony](https://github.com/openai/symphony)（README 与 SPEC，2026-02）
-- Anthropic
-  - [Building effective agents](https://www.anthropic.com/research/building-effective-agents)（2024-12）
-  - [Harness design for long-running apps](https://www.anthropic.com/research/harness-design-long-running-apps)（2026-03）
-  - [Multi-agent coordination patterns](https://claude.com/resources/articles/multi-agent-coordination-patterns)（2026-04）
-- Google
-  - [Google Antigravity built an OS (and more)](https://antigravity.google/blog/google-antigravity-built-an-os)（2026-05）
-  - Google Research：[Towards a science of scaling agent systems](https://research.google/blog/towards-a-science-of-scaling-agent-systems-when-and-why-agent-systems-work/)（2026-01）
-- DeepSeek
-  - [Exploring Super-agent Design: Towards a More Autonomous Agent System](https://x.com/DeepSeekHarness/status/2116857257245987236)（2026-11）
-  - 原型仓库 [dsh-superagent-prototype](https://github.com/deepseek-ai/dsh-superagent-prototype)。`docs/roles/` 里角色规则的部分写法参考了它。
-- Cursor
-  - [Towards self-driving codebases](https://cursor.com/blog/self-driving-codebases)（2026-02）
-- Cognition
-  - [Devin can now Manage Devins](https://cognition.com/blog/devin-can-now-manage-devins)（2026-03）
-  - [Multi-Agents: What's Actually Working](https://cognition.com/blog/multi-agents-working)（2026-04）
-
-这些做法变化很快，要在实践中不断迭代。
+- **三层分工与文件交接**：骨架来自 [Kaibooo/agent-project-template](https://github.com/Kaibooo/agent-project-template)（协调者/执行者/验证者、工单文件、独立验证）；中间加编排者一层，来自 Cursor 的 [Towards self-driving codebases](https://cursor.com/blog/self-driving-codebases)（root planner → sub-planners → workers）。与上游的差别：任务级合并决策下放给编排者，只有 Unit 合并进 main 要用户拍板；机制进一步代码化为 dispatch/merge 闸门。
+- **跨 harness 派工**：[Orca](https://github.com/stablyai/orca) 的 worktree / agent launch / terminal 能力；不用它的 orchestration skill。
+- **执行层 harness 与插件**：[Pi](https://github.com/earendil-works/pi) 加上表中的 lean fork 家族，上游以 kunkun9527 的 lean 系列为主，作者 fork 后按本结构调校（守卫、并发上限、约定耦合）。
+- **静默失败检查**（with-tools 分支 `check_silent_failure.py`）：思路吸收自 [Khalilzhang0825/boring-is-all-you-need](https://github.com/Khalilzhang0825/boring-is-all-you-need)，只取吞错扫描一件，不整装。
+- **角色规则写法**：部分参考 DeepSeek 的 [dsh-superagent-prototype](https://github.com/deepseek-ai/dsh-superagent-prototype)。
+- **背景阅读**：OpenAI [Harness engineering](https://openai.com/index/harness-engineering/)、Anthropic [Building effective agents](https://www.anthropic.com/research/building-effective-agents) 与 [Harness design for long-running apps](https://www.anthropic.com/research/harness-design-long-running-apps)、Cognition [Multi-Agents: What's Actually Working](https://cognition.com/blog/multi-agents-working)。这些是背景，不是直接来源。
 
 ## 插件约定（lean-conventions）
 
-六个 lean Pi 插件（billion-context-pi-lean、pi-subagents-lean、
-rpiv-ask-user-question-lean、rpiv-todo-lean、pi-docs-slim、
-pi-codegraph-lean）默认按本模板的约定工作。约定只有一个源头：
-`conventions/lean-conventions.json`。
+上表六个 lean Pi 插件（pi-loop-guard 除外）默认按本模板的约定工作。
+约定只有一个源头：`conventions/lean-conventions.json`。
 
 约定包括：
 
