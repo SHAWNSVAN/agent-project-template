@@ -9,7 +9,7 @@
 - 文件名（去 `.md`）、工作区名、分支名一致。协调者先建 Unit 工作区（`orca worktree create --name <Unit名> --branch <Unit名> --base-branch main --json`），在 Unit 工作区写定 `docs/units/<Unit名>.md` 并提交到 Unit 分支；建任务工作区、派执行者/验证者、读写终端和 §6 回填统一用 `tools/orca_dispatch.py` 的 `unit|task|rebase|verify|read|send|wait|backfill`，流程与分工见 `docs/roles/`。
 - 编排者先把任务文档提交到 Unit 分支，再用 `orca_dispatch.py task` 建任务工作区（从 Unit 分支切出）并派执行者。任务 `进行中→待验证` 纯状态提交在派验证前由编排者提交到任务分支，属于候选；合并后 `待验证→已合并` 在 Unit 工作区提交到 Unit 分支。Unit 集成验证通过后，§5、§6 回填与 `待合并` 写入同一次编排者在 Unit 分支的纯文档提交。
 - Unit 分支 rebase 写任务文件 `docs/tasks/<Unit名>-rebase.md`，提交到 Unit 分支后用 `orca_dispatch.py rebase` 派执行者；这是唯一不建任务工作区、不切任务分支的派工，执行者在 Unit 工作区工作。交回不写 `分支`/`基线` 行，§5 写新 HEAD 与冲突处理；不另派任务验证，rebase 后的 Unit 集成验证即此次改动的验证。
-- 对象头部 `复杂机制` 字段决定单验或双验；`复杂机制`、§2 列表与治理字段（`治理授权路径` + `治理批准`）的格式见 `docs/schema.md`，由 `tools/check_docs.py` 校验；覆盖规则见同文档，由合并闸门校验。
+- 对象头部 `复杂机制` 字段决定单验或双验；`复杂机制`、§2 列表与治理字段（`治理授权路径` + `治理批准`）的格式见 `docs/_workflow-schema.md`，由 `tools/check_docs.py` 校验；覆盖规则见同文档，由合并闸门校验。
 
 ## 复验和交回
 

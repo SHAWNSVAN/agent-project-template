@@ -15,8 +15,7 @@
 - `docs/tasks/<名字>.md`：一个任务一份，从 `docs/tasks/_template.md` 复制。
 - `docs/roles/`：协调者、编排者、执行者、验证者各自的规则。
 - `docs/_orca.md`：Orca 上的派工、复验与交回规则。
-- `docs/schema.md`：工单字段、状态、验证席位与校验规则。
-- `conventions/`：lean 插件跨插件约定，单一源头是 `lean-conventions.json`。
+- `docs/_workflow-schema.md`：工单字段、状态、验证席位与校验规则。
 - `experiments/<名字>/`：实验登记，从 `experiments/_template/` 复制。`results.md` 首屏维护当前结论，运行记录写 `runs.md`；不放大文件。
 - `notes/`：读代码、读资料时的发现。
 - `.tmp/<任务名>/`：临时脚本、调试输出、中间文件；不纳入版本控制；清理前确认不再使用，不得仅因位于临时目录就删除。

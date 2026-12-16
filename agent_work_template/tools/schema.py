@@ -30,7 +30,7 @@ GOVERNANCE = (
     "AGENTS.md",
     "docs/roles/",
     "docs/_orca.md",
-    "docs/schema.md",
+    "docs/_workflow-schema.md",
     "conventions/",
     ".claude/agents/",
     ".codex/agents/",
