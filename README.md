@@ -64,3 +64,25 @@ notes/                    读代码、读资料时的发现
   - [Multi-Agents: What's Actually Working](https://cognition.com/blog/multi-agents-working)（2026-04）
 
 这些做法变化很快，要在实践中不断迭代。
+
+## 插件约定（lean-conventions）
+
+六个 lean Pi 插件（billion-context-pi-lean、pi-subagents-lean、
+rpiv-ask-user-question-lean、rpiv-todo-lean、pi-docs-slim、
+pi-codegraph-lean）默认按本模板的约定工作。约定只有一个源头：
+`conventions/lean-conventions.json`。
+
+约定包括：
+
+- **路径即身份**：`docs/units/`、`docs/tasks/` 是工单路径。会话 prompt
+  指向工单文件 = 被派活的会话，插件据此决定守卫行为（ask 豁免、
+  plan-guard、派活校验）。
+- **工具名分组**：只读白名单、defer 集、keeper 集、派活工具集。
+- **阈值顺序**：输出上限 3800 < 4000 < 4096，每层截完低于下一层触发线。
+- **外部形态**：rtk 改写、Orca 派活命令的正则。
+
+改约定流程：改 `lean-conventions.json` → 跑
+`python3 conventions/sync-conventions.py <插件仓库父目录>` 生成各仓库的
+`conventions.ts`（生成文件不许手改）→ 六仓库分别 commit →
+`python3 conventions/contract.py <插件仓库父目录>` 全绿才算完。
+不用本模板的人：改清单后同步，或不用这套插件的守卫功能。
