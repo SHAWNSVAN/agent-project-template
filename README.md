@@ -1,10 +1,28 @@
 # agent-project-template
 
-用 coding agent 做长期项目时的一套个人项目骨架：文档怎么分、规则怎么写、长任务怎么在多个 agent 之间分工。
+个人 agent 工作体系的执行汇总：三层分工的项目模板、配套的 lean 插件、跨插件约定维护。不是通用框架，按作者自己的机器、套餐和插件调校；照搬前先看「已知取舍」。
 
-**这是个人使用的工作结构，不是通用框架。** 它按作者自己的机器、套餐和插件调校：强模型额度只花在决策上，判断与执行尽量交给便宜模型；规则能落成代码校验就不靠 prompt 说教。下面写明的硬编码和未解决问题，都是「个人使用所以暂时不强行解决」的取舍，照搬前先看那一节。
+## Why
 
-核心只有一条：**每层的 context 只放这层要做的决定：协调者只放目标和 Unit 粒度的结论，编排者只放一个 Unit 怎么拆、怎么推进。执行、解决合并冲突、验证，都交给更低一层、独立的 agent。**
+用 coding agent 做长期项目，贵的是强模型额度，浪费的是每层 context 里塞不属于这层的东西。这套结构只做三件事：
+
+- **强模型只花决策。** 协调者只放目标和 Unit 粒度的结论，编排者只放一个 Unit 怎么拆、怎么推进，执行和验证交给便宜模型。
+- **规则代码化。** 能落成脚本校验、白名单、守卫的，不靠 prompt 说教。
+- **验证独立异构。** 验证者不读执行者对话，逐条对照验收标准亲手运行或复现。
+
+仓库三部分：`agent_work_template/` 是复制当项目根的模板层；插件表是编排/执行层实际跑的 Pi lean fork；`conventions/` 是维护者跑的跨插件约定工具，模板使用者不用碰。
+
+## Getting started
+
+1. 复制 `agent_work_template/` 为项目根。文件里尖括号括起来的说明（如 `<一句话说明这个项目做什么。>`）是写给你的，替换或删掉；路径里的 `<名字>` 是占位，保留。
+2. 改 `AGENTS.md`：开头写这个项目做什么，「开发」一节换成你自己项目的规则。
+3. 编排者/执行者跑 Pi，装下面插件表里的 lean fork（守卫类插件靠工单路径识别被派活的会话，和模板约定耦合）。
+4. 需要脚本闸门时，从本仓库 `with-tools` 分支取 `agent_work_template/tools/`；main 只同步文档。
+5. 一个会话能做完的任务直接做，用户直接指定的小改不走流程。任务长到一个会话做不完时，开一个会话当协调者，第一句话：
+
+   > 你是协调者，按 docs/roles/coordinator.md 工作。
+
+   之后：和协调者对齐路线图与 Unit 地图；启动 Unit 时它建工作区、和你写定 Unit 文件、提交到 Unit 分支，只给路径派给编排者，然后停下等回报。编排者拆任务文件、派执行者（各用一个 worktree）；执行者交回 `ready` 后派验证者，结论回填任务文件 §6，通过才 fast-forward 合并进 Unit 分支。任务全部合并后编排者派 Unit 集成验证，通过后报 Unit ready，你转告协调者，协调者与你讨论后合并进 main。
 
 ## 三层结构
 
@@ -18,54 +36,35 @@
 
 - **文件交接，不靠对话传话。** Unit 文件（`docs/units/`）和任务文件（`docs/tasks/`）就是工单：目标、范围、验收标准、背景写定后，派工 prompt 只给文件路径。文件名 = 工作区名 = 分支名。
 - **main 是审批边界。** Unit 文档提交到 Unit 分支，未审批的工单和回报不先进 main；合并只走 fast-forward，且要用户同意，编排者不合 main。
-- **验证独立且异构。** 验证者不读执行者对话，逐条对照验收标准亲手运行或复现；常规单验，复杂机制双模型独立复验；验证者与执行者同家族算降级组合，合并时必须向用户明示。
-- **机制代码化。** 派工与合并各收敛到一个脚本入口（`tools/orca_dispatch.py`、`tools/orca_merge.py`）：拒绝在 main/脏工作区派工、基线现算、验证记录拒绝手填、合并前校验范围与治理授权、失败 fail closed。字段与校验规则见 `docs/schema.md`。脚本参考实现在本仓库 `with-tools` 分支；main 只同步文档。
+- **验证独立且异构。** 常规单验，复杂机制双模型独立复验；验证者与执行者同家族算降级组合，合并时必须向用户明示。
+- **机制代码化。** 派工与合并各收敛到一个脚本入口（`tools/orca_dispatch.py`、`tools/orca_merge.py`）：拒绝在 main/脏工作区派工、基线现算、验证记录拒绝手填、合并前校验范围与治理授权、失败 fail closed。字段与校验规则见 `agent_work_template/docs/_workflow-schema.md`。
 
-## 基于 Orca 的跨 harness 派工
+这套结构跑在 [Orca](https://github.com/stablyai/orca) 上，用它的 worktree 管理、agent launch 和 terminal 能力把不同 harness 的会话组织起来：各层可以是不同工具、不同模型，靠工单文件和 git 分支对齐，不靠某个 harness 自己的 subagent 机制。只用 Orca 的基础设施能力，不用它的 orchestration skill（prompt 注入过强）——编排逻辑在 `docs/roles/` 和脚本里，换掉 Orca 时要重写的是派工命令层，不是结构本身。
 
-这套结构跑在 [Orca](https://github.com/stablyai/orca) 上，用它的 worktree 管理、agent launch 和 terminal 能力把不同 harness 的会话组织起来：协调者、编排者、执行者、验证者可以是不同工具、不同模型，靠工单文件和 git 分支对齐，不靠某个 harness 自己的 subagent 机制。只用 Orca 的基础设施能力，不用它的 orchestration skill（prompt 注入过强）——编排逻辑在 `docs/roles/` 和脚本里，换掉 Orca 时要重写的是派工命令层，不是结构本身。
-
-## 目录
+## 模板层目录
 
 ```
-AGENTS.md                 项目知识和共用规则，每个会话都会读
-docs/HANDOFF.md           当前状态，接手的入口
-docs/roles/               协调者、编排者、执行者、验证者各自的规则
-docs/units/_template.md   Unit 文件：目标、范围、验收标准、交回、Unit 验证
-docs/tasks/_template.md   任务文件：目标、范围、验收标准、交回、验证
-docs/_orca.md             Orca 上的派工、复验与交回规则
-docs/schema.md            工单字段、状态、席位与校验规则
-conventions/              lean 插件跨插件约定（见下）
-experiments/_template/    实验登记：results.md 首屏是结论，runs.md 记每次运行
-notes/                    读代码、读资料时的发现
-.tmp/                     临时文件，不入库
-.claude/agents/           Claude Code 的 agent 定义，正文指向 docs/roles/
-.codex/agents/            Codex 的 agent 定义，正文指向 docs/roles/
-tools/                    派工/合并/检查脚本（with-tools 分支）
+agent_work_template/
+  AGENTS.md                 项目知识和共用规则，每个会话都会读
+  docs/HANDOFF.md           当前状态，接手的入口
+  docs/roles/               协调者、编排者、执行者、验证者各自的规则
+  docs/units/_template.md   Unit 文件：目标、范围、验收标准、交回、Unit 验证
+  docs/tasks/_template.md   任务文件：目标、范围、验收标准、交回、验证
+  docs/_orca.md             Orca 上的派工、复验与交回规则
+  docs/_workflow-schema.md  工单字段、状态、席位与校验规则（模板新增蒸馏版，见文件头注明）
+  experiments/_template/    实验登记：results.md 首屏是结论，runs.md 记每次运行
+  notes/                    读代码、读资料时的发现
+  .claude/agents/           Claude Code 的 agent 定义，正文指向 docs/roles/
+  .codex/agents/            Codex 的 agent 定义，正文指向 docs/roles/
+  tools/                    派工/合并/检查脚本（with-tools 分支）
+conventions/                跨插件约定清单 + sync/contract（维护者工具，见下）
 ```
 
-## 怎么用
+角色规则只写在 `docs/roles/` 一处。`AGENTS.md` 每个会话和 subagent 都会读到，所以里面不放某个角色专属的规则；`.claude/agents/` 和 `.codex/agents/` 只负责让工具按名字启动各层并设置工具与 worktree。治理文件（`AGENTS.md`、`docs/roles/`、`docs/_orca.md`、模板、机制脚本）未经用户直接指定不得改动，任务要改必须走 §3 治理授权（见 `docs/_workflow-schema.md`）。
 
-1. 复制这个仓库。文件里用尖括号括起来的说明（如 `<一句话说明这个项目做什么。>`）是写给你的，用之前替换或删掉。路径里的 `<名字>` 是占位，保留。
-2. 改 `AGENTS.md`：开头写这个项目做什么，「开发」一节换成你自己项目的规则。
-3. 要不要分工由你决定。一个会话能做完的任务，直接做；用户直接指定的小改也不走流程（见 `docs/_orca.md`）。
-4. 任务长到一个会话做不完时，开一个会话当协调者，第一句话告诉它：
+## 插件
 
-   > 你是协调者，按 docs/roles/coordinator.md 工作。
-
-   之后：
-
-   - 和它对齐路线图与 Unit 地图；启动 Unit 时它建工作区、和你写定 Unit 文件、提交到 Unit 分支，只给路径派给编排者，然后停下等回报。
-   - 编排者把 Unit 拆成任务文件，派执行者（各用一个 worktree）；执行者交回 `ready` 后派验证者，结论回填任务文件 §6，通过才把任务 fast-forward 合并进 Unit 分支。
-   - 任务全部合并后编排者派 Unit 集成验证；通过后写回报、报 Unit ready，你转告协调者，协调者与你讨论后合并进 main。
-
-## 角色规则放在哪
-
-角色规则只写在 `docs/roles/` 一处。`AGENTS.md` 每个会话和 subagent 都会读到，所以里面不放某个角色专属的规则。`.claude/agents/` 和 `.codex/agents/` 里的文件只负责让工具按名字启动编排者、执行者和验证者，并设置各自的工具和 worktree。治理文件（`AGENTS.md`、`docs/roles/`、`docs/_orca.md`、模板、机制脚本）未经用户直接指定不得改动，任务要改必须走 §3 治理授权（见 `docs/schema.md`）。
-
-## 当前使用的个人插件
-
-编排者/执行者跑在 Pi 上，配一套自维护的 lean fork 插件。它们是这套结构的一部分，不是可选装饰：守卫类插件靠工单路径识别「被派活的会话」，和模板约定耦合（见下节）。
+编排者/执行者跑在 Pi 上，配一套自维护的 lean fork 插件。它们是这套结构的一部分，不是可选装饰。
 
 | 插件 | 作用 | 上游 |
 |---|---|---|
@@ -77,13 +76,19 @@ tools/                    派工/合并/检查脚本（with-tools 分支）
 | pi-codegraph-lean | 代码图索引查询（调用关系、影响面），少读文件；未类型化调用解析不到，调用方是下界，需 grep 复核 | [izhimu/pi-codegraph](https://github.com/izhimu/pi-codegraph)，索引引擎 [sunerpy/codegraph-rust](https://github.com/sunerpy/codegraph-rust) |
 | pi-loop-guard（探针） | 只报告不干预的打转检测：思考/输出字面重复、工具签名风暴，数据够了再决定是否上拦截 | 作者自写，检测思路吸收自 [esengine/DeepSeek-Reasonix](https://github.com/esengine/DeepSeek-Reasonix) |
 
-插件之间表面正交、不合并、不共享包；跨插件约定（工单路径、工具名分组、阈值顺序、外部命令形态）只有一个源头 `conventions/lean-conventions.json`，改约定走生成 + contract 校验，见文末「插件约定」。
+插件之间表面正交、不合并、不共享包；跨插件约定只有一个源头，见下节。
 
-## 已知问题与暂时不解决的取舍
+## Conventions 维护
+
+上表六个 lean Pi 插件（pi-loop-guard 除外）默认按本模板的约定工作。约定只有一个源头：`conventions/lean-conventions.json`，包括路径即身份（`docs/units/`、`docs/tasks/` 是工单路径，会话 prompt 指向工单文件 = 被派活的会话，插件据此决定守卫行为）、工具名分组（只读白名单、defer 集、keeper 集、派活工具集）、阈值顺序（输出上限 3800 < 4000 < 4096，每层截完低于下一层触发线）、外部形态（rtk 改写、Orca 派活命令的正则）。
+
+这是维护者流程，模板使用者不用跑。改约定：改 `lean-conventions.json` → `python3 conventions/sync-conventions.py <插件仓库父目录>` 生成各仓库的 `conventions.ts`（生成文件不许手改）→ 六仓库分别 commit → `python3 conventions/contract.py <插件仓库父目录>` 全绿才算完。不用本模板的人：改清单后同步，或不用这套插件的守卫功能。
+
+## 已知取舍
 
 以下都是个人使用下明知存在、暂不强行解决的，原因一并写明：
 
-- **路径约定硬编码。** `docs/units/`、`docs/tasks/` 写死在 subagents、ask、todo 三个插件里当身份信号。通用插件不该默认全世界用这个模板，但作者是唯一用户，写死换零配置与强 enforcement；缓解措施是约定收敛到 `lean-conventions.json` 单一源头 + 生成 + contract 校验，改名只改清单、漏同步会被测试拦下，而不是做运行时配置层。
+- **路径约定硬编码在三个插件里。** `pi-subagents-lean` 的 `HANDOFF_PATH`、`rpiv-ask-user-question-lean` 的 `GUARD_DISPATCHED`、`rpiv-todo-lean` 的 `PLAN_GUARD_UNIT` 都写死 `docs/units/`、`docs/tasks/` 当身份信号（派活校验、ask 豁免、plan-guard 靠它区分被派活会话）。通用插件不该默认全世界用这个模板，但作者是唯一用户，写死换零配置与强 enforcement；缓解措施是约定收敛到 `lean-conventions.json` 单一源头 + 生成 + contract 校验，改名只改清单、漏同步会被校验拦下，而不是做运行时配置层。
 - **席位与组名是本机配置。** 验证席位队列、模型家族映射、路由组名写在 `tools/schema.py` 与 dispatch 脚本里，换机器/换套餐要手改两处。不做配置系统，因为席位变更频率低、改错的后果（降级判定失真）靠合并时明示兜底。
 - **协调者靠用户转告唤醒。** 编排者报 Unit ready 后由用户转告协调者，没有自动通知链。自动唤醒要么轮询烧额度，要么引入常驻服务，个人使用下人肉转告更便宜可靠。
 - **编排者层是否真省协调者额度未验证。** 结构上它隔离了执行细节，但多一层会话本身有成本；目前靠体感保留，没有做 A/B 计量。
@@ -91,7 +96,7 @@ tools/                    派工/合并/检查脚本（with-tools 分支）
 - **治理授权字段不是批准证明。** 它只结构化记录用户已给的批准，闸门查覆盖关系不查真伪。真伪靠用户本人在合并决策时把关，代码化验真需要签名体系，个人项目不值。
 - **验证者只读是约定不是沙箱。** 靠角色规则 + 候选快照校验（HEAD 变了结论作废）兜底，没有文件系统级隔离。
 
-## 上游与来源
+## 上游与致谢
 
 这套结构不是从零发明的，各部分的来源：
 
@@ -102,22 +107,6 @@ tools/                    派工/合并/检查脚本（with-tools 分支）
 - **角色规则写法**：部分参考 DeepSeek 的 [dsh-superagent-prototype](https://github.com/deepseek-ai/dsh-superagent-prototype)。
 - **背景阅读**：OpenAI [Harness engineering](https://openai.com/index/harness-engineering/)、Anthropic [Building effective agents](https://www.anthropic.com/research/building-effective-agents) 与 [Harness design for long-running apps](https://www.anthropic.com/research/harness-design-long-running-apps)、Cognition [Multi-Agents: What's Actually Working](https://cognition.com/blog/multi-agents-working)。这些是背景，不是直接来源。
 
-## 插件约定（lean-conventions）
+## License
 
-上表六个 lean Pi 插件（pi-loop-guard 除外）默认按本模板的约定工作。
-约定只有一个源头：`conventions/lean-conventions.json`。
-
-约定包括：
-
-- **路径即身份**：`docs/units/`、`docs/tasks/` 是工单路径。会话 prompt
-  指向工单文件 = 被派活的会话，插件据此决定守卫行为（ask 豁免、
-  plan-guard、派活校验）。
-- **工具名分组**：只读白名单、defer 集、keeper 集、派活工具集。
-- **阈值顺序**：输出上限 3800 < 4000 < 4096，每层截完低于下一层触发线。
-- **外部形态**：rtk 改写、Orca 派活命令的正则。
-
-改约定流程：改 `lean-conventions.json` → 跑
-`python3 conventions/sync-conventions.py <插件仓库父目录>` 生成各仓库的
-`conventions.ts`（生成文件不许手改）→ 六仓库分别 commit →
-`python3 conventions/contract.py <插件仓库父目录>` 全绿才算完。
-不用本模板的人：改清单后同步，或不用这套插件的守卫功能。
+MIT，见 [LICENSE](LICENSE)。

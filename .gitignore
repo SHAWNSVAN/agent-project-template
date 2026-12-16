@@ -1,25 +1,5 @@
-# 临时文件
-/.tmp/
-
-# 数据、权重、环境目录：大文件不入库
-/data/
-/datasets/
-/checkpoints/
-/weights/
-*.ckpt
-*.pt
-*.pth
-*.safetensors
-/.venv/
-/venv/
-
-# 派工运行时状态（本机，不入库）
-/.orca-dispatch/
-
-# 各执行者的 worktree 和本机设置
-/.claude/worktrees/
-.claude/settings.local.json
-
+# patch 包与本机文件，不入库
+*.patch
+.DS_Store
 __pycache__/
 *.pyc
-.DS_Store

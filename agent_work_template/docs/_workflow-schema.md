@@ -1,5 +1,7 @@
 # 工作流 schema
 
+> 模板新增文档：原项目中这套规则的设计稿在 `notes/orca-workflow-schema.md`，代码侧常量在 `tools/schema.py`；本文件是同步到模板时蒸馏的规则说明，不是原项目文件。
+
 工单（Unit/任务文件）字段、状态与校验规则的单一说明。代码侧的单一来源是 `tools/schema.py`（见 `with-tools` 分支）：状态枚举、验证席位优先级、模型家族映射、治理路径名单都在那里定义，`check_docs.py`、`orca_dispatch.py`、`orca_merge.py`、`check_governance.py` 全部 import 它，不各写一份。改规则先改 schema，再改文档。
 
 ## 字段分四类

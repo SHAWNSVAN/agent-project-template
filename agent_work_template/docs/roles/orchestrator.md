@@ -5,7 +5,7 @@
 ## 流程
 
 1. 开始前读 Unit 文件。它是本 Unit 的唯一需求来源；提示与它不一致时以它为准，并在回报时指出。
-2. 把 Unit 拆成任务；并行任务只沿相互独立的边界拆分，有依赖的按顺序派发，前一个合并后再切下一个分支。按 `docs/tasks/_template.md` 写定任务文档（所属 Unit、目标、范围、验收标准、背景，不写做法），`复杂机制`、§2 与 §3 治理字段按 `docs/schema.md` 填写；治理任务的验收要求写明执行者跑 `ALLOW_GOVERNANCE=1 bash tools/check_all.sh`。首次提交时同提交把 Unit 状态改进行中。
+2. 把 Unit 拆成任务；并行任务只沿相互独立的边界拆分，有依赖的按顺序派发，前一个合并后再切下一个分支。按 `docs/tasks/_template.md` 写定任务文档（所属 Unit、目标、范围、验收标准、背景，不写做法），`复杂机制`、§2 与 §3 治理字段按 `docs/_workflow-schema.md` 填写；治理任务的验收要求写明执行者跑 `ALLOW_GOVERNANCE=1 bash tools/check_all.sh`。首次提交时同提交把 Unit 状态改进行中。
 3. 先建工作区（见 `docs/_orca.md`），任务分支从 Unit 分支切出。用 `orca_dispatch.py task` 派执行者，只给任务文件路径，`--prompt` 只放指针，不复述或追加要求。并行任务各用一个 worktree；同时派发验证者不超过 2 个，在线执行者与验证者子会话合计不超过 3 个（子代理由 pi-subagents-lean 并发上限管辖）。
 4. 执行者交回 `ready` 后，在任务工作区提交 `待验证` 纯状态提交（属候选），按 `docs/_orca.md` 用 `verify` 派验证；收结论后用 `backfill` 回填 §6（只写文件），由编排者在任务分支提交并在 `决定` 写首词（`合并`/`退回`）。
 5. 等待用 `orca_dispatch.py wait <秒数>`（最短 120s）；执行中每 15 分钟检查进展，异常确认原因后终止、记录、重派。
