@@ -68,13 +68,13 @@ conventions/                跨插件约定清单 + sync/contract（维护者工
 
 | 插件 | 作用 | 上游 |
 |---|---|---|
-| billion-context-pi-lean | 上下文压缩：1M 窗口调校的折叠策略，用户原话与已验证读取受保护，常驻 prompt 压到最低 | [kunkun9527/billion-context-pi-lean](https://github.com/kunkun9527/billion-context-pi-lean)；压缩 kernel 为 [ranxianglei/acp-kernel](https://github.com/ranxianglei/acp-kernel)（vendor 自原版 monorepo），设计参考 [JiewiW/dsh-proactive-compaction](https://github.com/JiewiW/dsh-proactive-compaction) |
-| pi-subagents-lean | 子代理白名单只留 executor/verifier 两种，并发上限写死，防子代理乱派 | [kunkun9527/pi-subagents-lean](https://github.com/kunkun9527/pi-subagents-lean) |
-| rpiv-ask-user-question-lean | 强提问触发：意图没对齐先问用户，多轮提问链式调用；附 ask-guard，用户明说「先问」时武装只读墙，被派活会话永不武装 | [kunkun9527/rpiv-ask-user-question-lean](https://github.com/kunkun9527/rpiv-ask-user-question-lean) |
-| rpiv-todo-lean | todo 计划面；附 plan-guard，被派活的 Unit 会话必须先列 todo 才许派工 | [kunkun9527/rpiv-todo-lean](https://github.com/kunkun9527/rpiv-todo-lean) |
-| pi-docs-slim（lean-tools） | 工具面瘦身：低频工具 defer 按需加载、宽输出截断、批量调用引导，降常驻与回灌成本 | [kunkun9527/pi-docs-slim](https://github.com/kunkun9527/pi-docs-slim) |
-| pi-codegraph-lean | 代码图索引查询（调用关系、影响面），少读文件；未类型化调用解析不到，调用方是下界，需 grep 复核 | [izhimu/pi-codegraph](https://github.com/izhimu/pi-codegraph)，索引引擎 [sunerpy/codegraph-rust](https://github.com/sunerpy/codegraph-rust) |
-| pi-loop-guard（探针） | 只报告不干预的打转检测：思考/输出字面重复、工具签名风暴，数据够了再决定是否上拦截 | 作者自写，检测思路吸收自 [esengine/DeepSeek-Reasonix](https://github.com/esengine/DeepSeek-Reasonix) |
+| [billion-context-pi-lean](https://github.com/SHAWNSVAN/billion-context-pi-lean) | 上下文压缩：1M 窗口调校的折叠策略，用户原话与已验证读取受保护，常驻 prompt 压到最低 | [kunkun9527/billion-context-pi-lean](https://github.com/kunkun9527/billion-context-pi-lean)；压缩 kernel 为 [ranxianglei/acp-kernel](https://github.com/ranxianglei/acp-kernel)（vendor 自原版 monorepo），设计参考 [JiewiW/dsh-proactive-compaction](https://github.com/JiewiW/dsh-proactive-compaction) |
+| [pi-subagents-lean](https://github.com/SHAWNSVAN/pi-subagents-lean) | 子代理白名单只留 executor/verifier 两种，并发上限写死，防子代理乱派 | [kunkun9527/pi-subagents-lean](https://github.com/kunkun9527/pi-subagents-lean) |
+| [rpiv-ask-user-question-lean](https://github.com/SHAWNSVAN/rpiv-ask-user-question-lean) | 强提问触发：意图没对齐先问用户，多轮提问链式调用；附 ask-guard，用户明说「先问」时武装只读墙，被派活会话永不武装 | [kunkun9527/rpiv-ask-user-question-lean](https://github.com/kunkun9527/rpiv-ask-user-question-lean) |
+| [rpiv-todo-lean](https://github.com/SHAWNSVAN/rpiv-todo-lean) | todo 计划面；附 plan-guard，被派活的 Unit 会话必须先列 todo 才许派工 | [kunkun9527/rpiv-todo-lean](https://github.com/kunkun9527/rpiv-todo-lean) |
+| [pi-docs-slim](https://github.com/SHAWNSVAN/pi-docs-slim)（lean-tools） | 工具面瘦身：低频工具 defer 按需加载、宽输出截断、批量调用引导，降常驻与回灌成本 | [kunkun9527/pi-docs-slim](https://github.com/kunkun9527/pi-docs-slim) |
+| [pi-codegraph-lean](https://github.com/SHAWNSVAN/pi-codegraph-lean) | 代码图索引查询（调用关系、影响面），少读文件；未类型化调用解析不到，调用方是下界，需 grep 复核 | [izhimu/pi-codegraph](https://github.com/izhimu/pi-codegraph)，索引引擎 [sunerpy/codegraph-rust](https://github.com/sunerpy/codegraph-rust) |
+| [pi-loop-guard](https://github.com/SHAWNSVAN/pi-loop-guard)（探针） | 只报告不干预的打转检测：思考/输出字面重复、工具签名风暴，数据够了再决定是否上拦截 | 作者自写，检测思路吸收自 [esengine/DeepSeek-Reasonix](https://github.com/esengine/DeepSeek-Reasonix) |
 
 插件之间表面正交、不合并、不共享包；跨插件约定只有一个源头，见下节。
 
