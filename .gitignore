@@ -13,6 +13,9 @@
 /.venv/
 /venv/
 
+# 派工运行时状态（本机，不入库）
+/.orca-dispatch/
+
 # 各执行者的 worktree 和本机设置
 /.claude/worktrees/
 .claude/settings.local.json

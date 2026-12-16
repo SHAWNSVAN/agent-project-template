@@ -1,26 +1,24 @@
 # Orca 平台规则
 
-- 三层分工：Codex 协调；Pi（DeepSeek High）当编排者，一个 Unit 一个；Pi（DeepSeek High）负责调研、逆向与执行；验证统一由 CodeBuddy 独立完成。协调者只启动编排者，编排者启动执行者与验证者；不跨层调用，执行者与验证者互不调用。
-- 本机只有一个验证者 CodeBuddy，没有 Qwen，不做交叉验证：每个任务一个结论，来自 CodeBuddy。
+协调者（强模型）负责项目级规划与合并决策；编排者（便宜模型）为每个 Unit 单开一个会话；执行者（便宜模型）在任务分支工作；验证者验证任务时在任务候选工作区、验证 Unit 集成时在 Unit 工作区工作。各角色具体用哪个 harness、哪个模型是个人配置，随项目定；结构只要求：协调者与编排者/执行者不是同一个会话，验证者与执行者不同家族优先（见下「复验和交回」）。
 
-- 命名铁律：**Unit 名 = `docs/units/<Unit 名>.md` = 编排者所在工作区名；任务文件名 = 执行者所在工作区名 = 分支名**，缺一则验证者找不到分支。
+用户在当前会话直接指定的小改（单文件、不改接口与状态、不涉及治理文件）可在当前会话直接做，跑完相关检查后在当前分支提交，不另建任务、不派验证；其余改动走 Unit/任务流程。是否小改由用户指定，agent 不得自行把工作分类为小改来绕过流程。
 
-- 建 Unit 工作区：`orca worktree create --name <Unit 名> --branch <Unit 名>`
+## 建工作区和派工
 
-- 派编排者：`orca agent launch --agent pi --worktree name:<Unit 名> --surface terminal --prompt "按 docs/units/<Unit 名>.md 工作"`。记下启动回执的 terminal handle。
+- 文件名（去 `.md`）、工作区名、分支名一致。协调者先建 Unit 工作区（`orca worktree create --name <Unit名> --branch <Unit名> --base-branch main --json`），在 Unit 工作区写定 `docs/units/<Unit名>.md` 并提交到 Unit 分支；建任务工作区、派执行者/验证者、读写终端和 §6 回填统一用 `tools/orca_dispatch.py` 的 `unit|task|rebase|verify|read|send|wait|backfill`，流程与分工见 `docs/roles/`。
+- 编排者先把任务文档提交到 Unit 分支，再用 `orca_dispatch.py task` 建任务工作区（从 Unit 分支切出）并派执行者。任务 `进行中→待验证` 纯状态提交在派验证前由编排者提交到任务分支，属于候选；合并后 `待验证→已合并` 在 Unit 工作区提交到 Unit 分支。Unit 集成验证通过后，§5、§6 回填与 `待合并` 写入同一次编排者在 Unit 分支的纯文档提交。
+- Unit 分支 rebase 写任务文件 `docs/tasks/<Unit名>-rebase.md`，提交到 Unit 分支后用 `orca_dispatch.py rebase` 派执行者；这是唯一不建任务工作区、不切任务分支的派工，执行者在 Unit 工作区工作。交回不写 `分支`/`基线` 行，§5 写新 HEAD 与冲突处理；不另派任务验证，rebase 后的 Unit 集成验证即此次改动的验证。
+- 对象头部 `复杂机制` 字段决定单验或双验；`复杂机制`、§2 列表与治理字段（`治理授权路径` + `治理批准`）的格式见 `docs/schema.md`，由 `tools/check_docs.py` 校验；覆盖规则见同文档，由合并闸门校验。
 
-- 建任务工作区并派执行者（由编排者做）：`orca worktree create --name <任务名> --branch <任务名>`，再 `orca agent launch --agent pi --worktree name:<任务名> --surface terminal --prompt "按 docs/tasks/<任务名>.md 工作"`。记下启动回执的 terminal handle。
+## 复验和交回
 
-- 派 CodeBuddy 验证者：`orca terminal create --worktree name:<任务名> --title CodeBuddy --command "codebuddy --permission-mode auto --model hy4flash-free '按 docs/roles/verifier.md 复核 docs/tasks/<任务名>.md，验证提交 <SHA>。'" --json`。权限模式仅应用于当前进程。同一任务再次复验可用 `codebuddy --resume=<会话 ID> --permission-mode auto` 恢复。
+- 席位选择与补位由编排者决定；脚本只在 `tools/schema.py` 存优先级表与模型家族映射，并由 `orca_dispatch.py verify` 现算降级组合。常规取第一个可用席位，双验取前两个可用且家族不同的席位，互不看结论、任一不通过即不通过。失败指额度错误、进程终止无结论或超 20 分钟无结论；失败时下一顺位补位，迟到作废，全部失败上报用户，不依据执行者自述合并。验证模型与执行者同家族即降级组合，合并决策须向用户明示。
+- 编排者派任务验证与 Unit 集成验证统一用 `orca_dispatch.py verify`：候选为派验证时对象分支 HEAD（任务含 `待验证` 纯状态提交），任务基线为 `git merge-base <任务分支> <所属Unit分支>`，Unit 基线为 `git merge-base <Unit分支> main`；脚本记录当前轮快照与席位，收结论前校验对象工作区 HEAD 未变。
+- 收到结论后，编排者用 `orca_dispatch.py backfill` 回填 §6（轮次、生效席位与完整 40 位 `已验证提交` 从 state 当前轮读取，拒绝手填；只写文件），再由编排者在对象分支提交。候选到合并时 HEAD 只允许验证后纯文档提交：任务只改 §6，Unit 只改 §5/§6 和头部 `状态：` 由 `进行中` 改为 `待合并`；超出则旧结论失效，需新开验证轮次。
+- 终端 handle 由脚本落盘，读写终端用 `read`/`send`/`wait`。编排者在 Unit 文档写好回报后向用户报状态和路径，由用户转告协调者；协调者恢复时从 Unit 回报接手。
 
-- 每次复验记下回执的 terminal handle，提供任务文件和最新提交，结论写明本轮检查的提交。
+## 说明
 
-- 收结论（terminal agent）：`orca terminal read --terminal <handle> --limit 4000 --json`。完成事件只推桌面通知，不会给上一层的 agent 发消息；启动时的 prompt 没有 request id，`agent wait` / `agent read` 不适用。执行者和验证者由编排者收，编排者由协调者收。
-
-- 收结论（chat agent）：先用 `orca agent send` 发消息并记下回执的 request id，再 `orca agent wait <request-id> --timeout 600` → `orca agent read <session>`。一轮即止，不轮询；`--timeout` 上限 600 秒。
-
-- 发消息：chat agent 用 `orca agent send <session> <text>`；terminal agent 用 `orca terminal send --text <text> --enter`。
-
-- 收尾：编排者 `orca agent list --worktree name:<Unit 名>`；协调者 `orca worktree ps`。
-
-- 禁用 `orca orchestration *`：本机已关，命令不生效。
+- 本文件描述机制；`tools/` 脚本的参考实现见本仓库 `with-tools` 分支，main 只同步文档。脚本不在 main 上时，上面命令是约定形态，落地项目时从该分支取脚本或自行实现同等校验。
+- 禁用 Orca 的 orchestration skill：它的 prompt 注入过强，本结构只用 Orca 的 worktree / agent launch / terminal 能力做跨 harness 派工，编排逻辑在角色文档与脚本里。
