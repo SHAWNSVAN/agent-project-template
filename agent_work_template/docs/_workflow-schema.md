@@ -1,14 +1,14 @@
 # 工作流 schema
 
-> 模板新增文档：原项目中这套规则的设计稿在 `notes/orca-workflow-schema.md`，代码侧常量在 `tools/schema.py`；本文件是同步到模板时蒸馏的规则说明，不是原项目文件。
+> 模板新增文档：原项目中这套规则的设计稿在 `notes/orca-workflow-schema.md`，代码侧常量在 `tools/workflow_schema.py`；本文件是同步到模板时蒸馏的规则说明，不是原项目文件。
 
-工单（Unit/任务文件）字段、状态与校验规则的单一说明。代码侧的单一来源是 `tools/schema.py`（见 `with-tools` 分支）：状态枚举、验证席位优先级、模型家族映射、治理路径名单都在那里定义，`check_docs.py`、`orca_dispatch.py`、`orca_merge.py`、`check_governance.py` 全部 import 它，不各写一份。改规则先改 schema，再改文档。
+工单（Unit/任务文件）字段、状态与校验规则的单一说明。代码侧的单一来源是 `tools/workflow_schema.py`（见 `with-tools` 分支）：状态枚举、验证席位优先级、模型家族映射、治理路径名单都在那里定义，`check_docs.py`、`orca_dispatch.py`、`orca_merge.py`、`check_governance.py` 全部 import 它，不各写一份。改规则先改 schema，再改文档。
 
 ## 字段分四类
 
 - **派生**：脚本现算，不传递、不存储。分支名、工作区名、文档路径由对象名派生；验证基线由 merge-base 派生；候选是派验证时对象分支 HEAD；降级组合由执行者家族与验证席位家族比较派生。
 - **文档**：工单文件是唯一真源。目标、范围（§2 可以改/不能动）、验收标准、背景、头部状态与 `复杂机制`、`§5` 交回、`§6` 验证记录。
-- **运行时**：`.orca-dispatch/state.json`（不入库，`.gitignore` 排除）。终端 handle、派工计数、当前验证轮快照与席位。带文件锁与原子替换；它只服务当前机器，跨机接手时以工单文件为准重新登记。
+- **运行时**：`.orca-dispatch/state.json`（不入库，`.gitignore` 排除）。终端 handle、派工计数、当前验证轮快照与席位、批准登记与使用记录、启动预留与对账、收取的最终事件与证据缺口。带文件锁与原子替换；它只服务当前机器，跨机接手时以工单文件为准重新登记。
 - **判断**：人或模型决定，不代码化。复杂机制的标记、验收是否满足、治理批准、范围外问题的处置。
 
 ## 头部与状态
@@ -21,7 +21,7 @@
 ## 范围与治理字段（工单 `§2`）
 
 - §2 分「可以改」与「不能动」两组 glob。「不能动」优先于「可以改」；改动路径集只含已提交 diff，不含未跟踪文件。工单文件自身与状态提交是隐含允许路径，不必写进 §2。
-- 治理文件（`AGENTS.md`、`docs/roles/`、`docs/_orca.md`、模板、`tools/` 机制脚本等，完整名单在 `tools/schema.py` 的 `GOVERNANCE`）默认不许任何任务改动。确需改时，任务 `§3` 写 `治理授权路径`（glob 列表）与 `治理批准`（范围、批准凭据、时间），合并闸门按授权覆盖校验：任务合并看自身授权，Unit 合并看本 Unit 已合并任务的授权并集。字段本身不是批准证明——它只是把用户已给的批准结构化记录，闸门查的是覆盖关系，不是真伪。
+- 治理文件（`AGENTS.md`、`docs/roles/`、`docs/_orca.md`、模板、`tools/` 机制脚本等，完整名单在 `tools/workflow_schema.py` 的 `GOVERNANCE`）默认不许任何任务改动。确需改时，任务 `§3` 写 `治理授权路径`（glob 列表）与 `治理批准`（范围、批准凭据、时间），合并闸门按授权覆盖校验：任务合并看自身授权，Unit 合并看本 Unit 已合并任务的授权并集。字段本身不是批准证明——它只是把用户已给的批准结构化记录，闸门查的是覆盖关系，不是真伪。
 - 闸门脚本自身在治理名单里，防止执行者改闸门绕过闸门。
 
 ## 验证记录（工单 `§6`）
@@ -33,15 +33,44 @@
 
 ## 验证席位与降级
 
-- 席位是「harness + 模型」的优先级队列，写在 `tools/schema.py` 的 `SEATS`，家族映射在 `MODEL_FAMILY`（写厂商系，不写模型名）。席位串是本机配置，仓库里只放占位示例（Verifier-A/B/C、降级席位与执行者同家族）；换机器或换模型时同步改这两处，否则降级判定拿旧家族算。
+- 席位是「harness + 模型」的优先级队列，写在 `tools/workflow_schema.py` 的 `SEATS`，家族映射在 `MODEL_FAMILY`（写厂商系，不写模型名）。席位串是本机配置，仓库里只放占位示例（Verifier-A/B/C、降级席位与执行者同家族）；换机器或换模型时同步改这两处，否则降级判定拿旧家族算。
 - 常规单验取第一个可用席位；复杂机制双验取前两个可用且家族不同的席位，独立进行、互不看结论、任一不通过即不通过。
-- 席位失败 = 额度错误、进程终止无结论、或超 20 分钟无结论。失败顺位补位，迟到结论作废；全部失败停下上报用户。
+- 席位失败 = 额度错误、进程终止无结论、或到达硬上限仍无结论（任务验证每席 30 分钟、Unit 集成验证每席 40 分钟，从本次启动起算，补位席重新计时；20 分钟/双验首席完成后 10 分钟是检查点，不是失败线，见 `docs/_orca.md`）。失败顺位补位，迟到结论作废；全部失败停下上报用户。补位与降级须在启动前取得单独签名批准（见下「批准与 task map」）。
 - 验证者与执行者同家族 = 降级组合。降级不禁止，但合并决策时必须向用户明示，不能只写在记录里。
 
 ## 派工与合并的硬约束
 
 - dispatch 入口拒绝在 main 或脏工作区派工（防事故第一防线），派工 prompt 只放工单路径指针，不复述需求。
-- 同一任务最多派执行者三次（初始 + 两次重派，退回与阶段复查重派都计入；Unit rebase 不计数），三次仍未通过上报用户。
+- 同一任务最多派执行者三次（`MAX_EXECUTOR_DISPATCHES=3`：初始 + 两次重派，退回与阶段复查重派都计入；Unit rebase 不计数），三次仍未通过上报用户。验证轮次图批准覆盖上限 `MAX_VERIFY_ROUNDS=2`（首验 + 修复后复验），超限轮次单独签名。
 - 并发上限：同时验证者不超过 2 个，执行者与验证者在线合计不超过 3 个；执行者内部子代理另有上限（见插件约定）。
 - merge 入口只做机械校验后 `git merge --ff-only`：候选与已验证提交的关系、§6 与 state 一致性、§2 范围、治理授权覆盖。校验失败不改动 git 状态，fail closed。
 - 历史工单（schema 引入前的旧格式文件）列入 `HISTORICAL_DOCS` 排除校验，只减不增；模板与历史文件不进进行中文档通道。
+
+## 批准与 task map
+
+> 本节与下两节为模板新增蒸馏，源头是原项目 `notes/orca-workflow-schema.md` 的批准/登记/证据设计与 `tools/orca_dispatch.py`、`tools/sign_approval.py` 实现。
+
+- task map 落盘为 `docs/units/<Unit名>.task-map.json`（`version`、`unit`、`tasks: {id: {depends_on, target, scope: {can_change, must_not_change}, acceptance, seats}}`、`unit_integration: {verify, handback}`），提交在 Unit 分支。编排者拆完先出 task map 给用户审，用户批准前不建任务工作区、不写任务文件、不派工；任务集合、依赖、范围或验收变化出新版本重新报批。图里标配 rebase 条目，免得 rebase 派工图外单独报批。
+- 图批准（`operation = task_map`）一份签名绑定仓库、Unit、Unit §1–§3 范围摘要、map 版本/摘要、任务条目、Unit 集成条目与限值（`MAX_EXECUTOR_DISPATCHES=3`、`MAX_VERIFY_ROUNDS=2`），覆盖图内常规 `task_dispatch`、`verify_attempt`、`formal_handback`：任务目标/验收须与 map 条目一致，写入路径须落在 map `scope.can_change` 且不命中 `must_not_change`，验证席位组合须等于条目 `seats`，轮次与派工次数不超限。同一图批准可覆盖多次常规操作，每次登记批准 ID、累计次数与逐次用途；范围/map 摘要变化后旧图批准失效，批准 ID 复用拒绝。
+- `unit_request`、补位（`replacement`）、降级（`degradation`）、图外任务、目标/验收/范围变化与超限轮次仍单独签名，批准绑定操作与完整 payload、消费一次、重放拒绝。缺批准时脚本登记待批请求并在 Orca 调用与工作区创建前拒绝。
+- 部署配置固定在 `~/.config/orca-dispatch/governance.json`，不从候选分支或调用参数读取：`user`（唯一批准用户）、`trust_anchor`（HMAC 签名密钥，只放本机配置，不进仓库）、`channel = {status: unverified|verified, mode: warn|refuse}`、可选 `approvals_dir`（默认同目录 `approvals/`）。`status != verified` 时强制 `warn`：缺批准只告警，自举期不锁死合法派工；置 `verified + refuse` 后无匹配签名、字段被改、用户/操作不符或 ID 重放都在启动前拒绝。批准文件为 `approvals/*.json`（`{id, operation, user, payload, signature}`，签名覆盖前四字段的规范 JSON）。
+- 签名脚本 `tools/sign_approval.py` 在治理名单内：签名前打印任务、路径、席位摘要，只在交互式 TTY 手动确认后写批准文件，非 TTY 直接拒绝，不盲签摘要。
+- 角色入口按登记校验：state 登记会话的角色与 Unit 归属，错角色/错 Unit 拒绝；角色、模型、effort、prompt 与席位命令由 schema 与脚本按角色生成，CLI 不接受自由 `--agent`/`--model`/`--prompt` 参数。这是防误用，不是硬边界：同 UID 下密钥可读、原生 Orca/CLI/Pi 直连与手改 state/文档不宣称被拦截。
+
+## 登记、并发与时限
+
+- 启动先预留后调用：同一把 state 文件锁内计数、查上限、持久化预留请求，之后才调用 Orca；回执解析出真实 handle/run 才兑现绑定，启动失败释放。回执丢失保留占用并按请求 ID 对账（终端标题带请求标记），查到即绑定、不重复启动；同请求重放直接返回原 handle。
+- 并发上限在同一锁内判定：同 Unit 在线验证者不超过 2 个，执行者与验证者合计不超过 3 个（编排者不计入）。
+- 硬截止到期即撤销该尝试资格、生成取消请求；停止是否证实只看停止回执的具体运行停止确认，仅终端关闭不算，未证实时保持占位并告警上报。
+- 补位并行竞争：原尝试保持生效，新旧尝试同竞争组，首份通过校验的终稿获胜（结论为不通过也获胜），落败尝试迟到终稿拒绝；`finalize` 对同一终稿重放幂等。
+
+## 证据收取（collect/finalize/backfill）
+
+- `collect` 只从本尝试终端收取最终事件：交互席取最后一个且已终结的 turn 事件；结构化输出席位取结构化输出（终端只有 preview 时读累计输出解析尾部 JSON，拒绝只有 preview 或缺最终输出）；带 `exec.result` 外壳的回执只从 `output` 读 `verdict`/`evidence`/`blockers`，顶层结论字段不采信，缺失/非法 `output`、非 final 一律拒绝。
+- 模型与来源以派工登记为准（席位、终端 handle、启动命令），事件自报模型/来源只做交叉核对，不符即拒；校验对象、候选、轮次、尝试与 run/turn 身份，拒绝旧轮、旧运行与错误来源事件。缺字段或无最终事件时写证据缺口暴露可用材料，拒绝手填替代；`backfill` 只从已采信终稿回填 §6，拒绝手填结论/依据/阻塞项。
+- 证据类夹具以真实捕获形状为准（脱敏后入仓）：简化形状夹具会让真实回执在收取步才暴露不兼容，验证轮次白烧。
+
+## 已知未通过与教训
+
+- 强管控（拒绝覆盖 Orca 入口与同 UID 绕行）、派工预算、确认绑定与旧 Unit 升级：未实施、未通过，留待后续，不宣称已实现。合并闸门未强制校验验证原始回执，手工写文档与直接 Git 合并仍是入口；执行者内部子代理的管理（白名单/并发）在编排者经 Orca 派工时不自动生效，是保留缺口。
+- task map 新增写入路径时须同步 Unit §2「可以改」：图内路径超出 Unit 范围会被合并闸门拒绝。`check_docs` 以 S6 校验 map `can_change` ⊆ Unit §2「可以改」，把发现点从合并口提前到写图时。
