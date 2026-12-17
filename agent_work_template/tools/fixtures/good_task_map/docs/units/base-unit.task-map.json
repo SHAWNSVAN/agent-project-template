@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "unit": "base-unit",
+  "tasks": {
+    "t1": {
+      "depends_on": [],
+      "target": "<目标>",
+      "scope": {
+        "can_change": [
+          "src/a.py"
+        ],
+        "must_not_change": []
+      },
+      "acceptance": [
+        "<验收标准>"
+      ],
+      "seats": [
+        "Verifier-A (model-a)"
+      ]
+    }
+  },
+  "unit_integration": {
+    "verify": {
+      "target": "<目标>",
+      "scope": {
+        "can_change": [
+          "src/a.py"
+        ],
+        "must_not_change": []
+      },
+      "acceptance": [
+        "<验收标准>"
+      ],
+      "seats": [
+        "Verifier-A (model-a)"
+      ]
+    },
+    "handback": {
+      "target": "<目标>",
+      "scope": {
+        "can_change": [
+          "src/a.py"
+        ],
+        "must_not_change": []
+      },
+      "acceptance": [
+        "<验收标准>"
+      ],
+      "seats": [
+        "Verifier-A (model-a)"
+      ]
+    }
+  }
+}

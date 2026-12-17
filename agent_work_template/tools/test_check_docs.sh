@@ -47,6 +47,8 @@ expect bad_in_progress_s6_count      1 'S5 验证记录 has 1 block'
 expect bad_in_progress_s6_stray_field 1 'S5 验证者 field only allowed inside verification record block'
 expect bad_in_progress_s6_stray_field 1 'S5 已验证提交 field only allowed inside verification record block'
 expect bad_in_progress_s6_stray_field 1 'S5 结论 field only allowed inside verification record block'
+expect good_task_map                 0 'errors=0'
+expect bad_task_map_scope            1 'S6 task map can_change'
 # 模板通道
 expect good_templates                0 'errors=0'
 expect bad_template_enum             1 'T3 forbidden'

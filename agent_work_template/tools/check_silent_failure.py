@@ -301,7 +301,7 @@ def scan_js(path, text):
 
 SCANNERS = {".py": scan_python, ".js": scan_js, ".ts": scan_js,
             ".mjs": scan_js, ".cjs": scan_js, ".mts": scan_js, ".cts": scan_js}
-SKIP_DIRS = {"node_modules", ".git", "__pycache__", ".venv"}
+SKIP_DIRS = {"node_modules", ".git", "__pycache__", ".cache"}
 
 
 def collect(paths):

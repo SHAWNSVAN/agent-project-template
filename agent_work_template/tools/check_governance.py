@@ -6,8 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from schema import GOVERNANCE
+from workflow_schema import GOVERNANCE
 
 
 def changed_files(base):

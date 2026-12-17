@@ -21,12 +21,13 @@
 用法：python3 tools/check_docs.py [repo-root]
 退出码：0 无违规；1 有违规；2 用法/IO 错误。
 """
+import fnmatch
+import json
 import re
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import schema
+import workflow_schema as schema
 
 ANCHOR = re.compile(r"^(#{1,4})\s+§(\d+(?:\.\d+)*)\s*(.*)$")
 HEAD = re.compile(r"^(#{1,4})\s+\S")
@@ -767,6 +768,75 @@ def check_in_progress_docs(root: Path):
     return errors, checked
 
 
+def _glob_covers(unit_glob, map_glob):
+    if unit_glob == map_glob or fnmatch.fnmatch(map_glob, unit_glob):
+        return True
+    if unit_glob.endswith("/**"):
+        return map_glob.startswith(unit_glob[:-2])
+    if unit_glob.endswith("/"):
+        return map_glob.startswith(unit_glob)
+    return False
+
+
+def check_task_maps(root: Path):
+    """task map 的 can_change 必须落在所属 Unit §2「可以改」内（S6）。
+
+    图内路径超出 Unit 范围会被合并闸门拒绝；写图时先拦下。
+    """
+    errors = []
+    checked = 0
+    units_dir = root / "docs" / "units"
+    if not units_dir.is_dir():
+        return errors, checked
+    for map_path in sorted(units_dir.glob("*.task-map.json")):
+        rel = map_path.relative_to(root).as_posix()
+        unit = map_path.name[: -len(".task-map.json")]
+        unit_doc = units_dir / f"{unit}.md"
+        checked += 1
+        try:
+            data = json.loads(map_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            add_error(errors, rel, 1, f"S6 task map invalid json: {exc}")
+            continue
+        if not unit_doc.is_file():
+            add_error(errors, rel, 1, f"S6 task map unit doc missing '{unit}.md'")
+            continue
+        lines = unit_doc.read_text(encoding="utf-8").splitlines()
+        _, spans = split_sections(lines)
+        unit_can = []
+        for start, end in spans.get(2, []):
+            for idx, _dashed, _value in field_lines_any(lines, "可以改", start, end):
+                pos = idx + 1
+                while pos < end and lines[pos].startswith("- "):
+                    item = lines[pos][2:].strip()
+                    if item and item != "无":
+                        unit_can.append(item)
+                    pos += 1
+        entries = []
+        tasks = data.get("tasks") if isinstance(data, dict) else None
+        if isinstance(tasks, dict):
+            entries.extend(tasks.values())
+        integration = data.get("unit_integration") if isinstance(data, dict) else None
+        if isinstance(integration, dict):
+            entries.extend(integration.values())
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            scope = entry.get("scope")
+            can = scope.get("can_change") if isinstance(scope, dict) else None
+            if not isinstance(can, list):
+                continue
+            for item in can:
+                if isinstance(item, str) and not any(
+                    _glob_covers(u, item) for u in unit_can
+                ):
+                    add_error(
+                        errors, rel, 1,
+                        f"S6 task map can_change '{item}' outside unit §2 可以改",
+                    )
+    return errors, checked
+
+
 def check_templates(root: Path, *, require_existing: bool):
     errors = []
     checked = 0
@@ -912,11 +982,12 @@ def main():
     template_errors, n_templates = check_templates(
         root, require_existing=is_repo_root(root)
     )
-    all_errors = errors + in_progress_errors + template_errors
+    map_errors, n_maps = check_task_maps(root)
+    all_errors = errors + in_progress_errors + template_errors + map_errors
     for e in all_errors:
         print(e)
     print(
-        f"docs={n} in_progress={n_in_progress} templates={n_templates} "
+        f"docs={n} in_progress={n_in_progress} templates={n_templates} task_maps={n_maps} "
         f"errors={len(all_errors)}",
         file=sys.stderr,
     )

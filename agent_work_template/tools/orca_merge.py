@@ -19,12 +19,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-TOOLS_DIR = Path(__file__).resolve().parent
-sys.path.insert(0, str(TOOLS_DIR))
-
-import schema
 import check_docs
 import orca_dispatch as dispatch
+import workflow_schema as schema
 from orca_dispatch import DispatchError
 
 
